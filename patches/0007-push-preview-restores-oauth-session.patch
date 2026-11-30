@@ -1,5 +1,5 @@
 diff --git a/app/api/push/preview/route.ts b/app/api/push/preview/route.ts
-index 92e9d437c..7109482b1 100644
+index b14a6b523..c7f4d49c7 100644
 --- a/app/api/push/preview/route.ts
 +++ b/app/api/push/preview/route.ts
 @@ -4,7 +4,9 @@ import { logger } from '@/lib/logger';
@@ -13,7 +13,7 @@ index 92e9d437c..7109482b1 100644
  import type { StalwartAuthContext } from '@/lib/stalwart/auth-context';
  import {
    getStalwartCredentials,
-@@ -95,9 +97,26 @@ async function openSession(
+@@ -273,9 +275,26 @@ async function openSession(
  async function resolveTargetForAccount(accountId: string, login: string | null, forwarded: Record<string, string>, basePath: string | undefined): Promise<ResolvedTarget | 'ambiguous' | null> {
    const cookieStore = await cookies();
    const contexts: { slot: number; ctx: StalwartAuthContext }[] = [];

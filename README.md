@@ -1,23 +1,22 @@
 # bulwark-client-ip
 
-[Bulwark](https://github.com/bulwarkmail/webmail) built from its own release source (**1.21.2**) with eight small
+[Bulwark](https://github.com/bulwarkmail/webmail) built from its own release source (**1.22.1**) with seven small
 changes for MainThrive's webmail. The first, and the reason this repository exists, makes a mail server behind it see
 each visitor's real IP address on server-side requests.
 
-| Patch | What it does | Upstream main checked (1d9b3cd41, 2026-11-18) |
+| Patch | What it does | Upstream checked at 1.22.1 (c843a4a15, 2026-11-29) |
 |---|---|---|
 | `0001` | server-side JMAP requests go to a private URL and carry the visitor's IP, failing closed | not there: upstream forwards the address on some routes since 1.16, but sends nothing when it has none |
 | `0002` | the push relay is a build argument (ours), never the hosted one | not there: the Dockerfile still passes no relay argument |
-| `0004` | the notification badge has its own image | not there: `#1516` is the app-icon unread badge, a different thing |
 | `0005` | the push preview says why it answered 401 | not there: those 401s are still silent |
 | `0007` | the preview rebuilds a two-step sign-in whose browser restarted | not there: upstream rebuilds a remembered Basic sign-in only |
 | `0015` | the Install card shows iPhone and iPad Safari the Add to Home Screen steps | not there: the card still waits for `beforeinstallprompt` |
 | `0016` | upstream's shared store on PostgreSQL | not there: the store is still local or Redis |
 | `0017` | no "Link mobile app" card | MainThrive's own choice, not an upstream gap |
 
-## Retired patches (MainThrive MAI-1442, at 1.21.2)
+## Retired patches (MainThrive MAI-1442 at 1.21.2, MAI-1546 at 1.22.1)
 
-Each was checked against upstream's source at 1.21.2 before it was dropped, and the behaviour it gave is in an
+Each was checked against upstream's source at the release named before it was dropped, and the behaviour it gave is in an
 end-to-end check below where one applies.
 
 | Patch | Upstream now | Where |
@@ -30,6 +29,7 @@ end-to-end check below where one applies.
 | `0011` two-step sign-ins keep their account security | a password plus two-step sign-in is a password session and shows Change Password and Two-step | `#1432`, `lib/auth/password-session.ts` |
 | `0012` the authenticator entry is named after this webmail | a branded `APP_NAME` is the TOTP issuer | `#1160`, `lib/totp-issuer.ts` |
 | `0013` a send on a phone returns to the list | every send path returns a phone to the list | 1.14; `e2e-mobile-send.sh` kept as the check |
+| `0004` the notification badge has its own image (1.22.1) | `/api/notification-badge` serves the admin's `NOTIFICATION_BADGE_URL`, else a bundled cut-out mark, never the PWA icon, and every notification the service worker shows asks for it | `#915` (`fa180d069`, 1.22.0); `e2e-badge.sh` kept as the check. MainThrive renames its `PWA_BADGE_URL` to `NOTIFICATION_BADGE_URL` |
 | `0014` a password change asks for the next code | upstream signs a token session out after a password change instead; the next sign-in takes a fresh code, which Stalwart's one-time codes need | `#1432`. MainThrive chose upstream's behaviour (MAI-1442) |
 
 ## The problem
@@ -76,17 +76,15 @@ always offers the hosted relay. The patch adds the build argument, and this buil
 hosted relay's host name also sits in upstream's lists of outside hosts, which name it and never call it, so
 `scripts/e2e.sh` checks that no built file holds the hosted relay's URL.
 
-## The notification badge (`0004`)
+## The notification badge (upstream's since 1.22.0)
 
-[`patches/0004-notification-badge.patch`](patches/0004-notification-badge.patch). A notification carries two images:
-the icon, and the badge Android shows in the status bar. Bulwark uses the PWA icon for both. Android draws the badge
-from its alpha channel alone, so an icon with an opaque background (which a maskable icon must have) shows as a solid
-square. `PWA_BADGE_URL` names a separate image, a transparent silhouette; the service worker asks for
-`/api/pwa-icon/192?purpose=badge`, which serves it, and falls back to the PWA icon when it is unset. 1.21's service
-worker shows four kinds of notification (new mail, its fallback, the silent re-show Safari needs, and the mailto focus),
-and all four ask for the badge. [`scripts/e2e-badge.sh`](scripts/e2e-badge.sh) checks the built image: with it set the
-badge is its own image and the icon is unchanged, the shipped service worker names the badge URL four times and the
-plain icon never, and without it the badge is the icon.
+Our `0004` gave the Android status-bar badge its own image, because Android draws a badge from its alpha channel alone
+and the opaque PWA icon showed there as a solid square. Upstream 1.22.0 does the same (`#915`): `/api/notification-badge`
+serves `NOTIFICATION_BADGE_URL`, or a bundled white mark on transparency when it is unset, and never the PWA icon. So
+`0004` retired at 1.22.1 (MainThrive MAI-1546). [`scripts/e2e-badge.sh`](scripts/e2e-badge.sh) still checks the built
+image: with `NOTIFICATION_BADGE_URL` set the badge is its own image and the icon is unchanged, the shipped service worker
+asks for the badge route in every notification and never for the icon, and unset the badge is the bundled mark, still
+not the icon. On 1.21.2-clientip.20 it fails at the first check, because that image has no badge route (measured).
 
 ## Why a preview failed (`0005`)
 
@@ -162,9 +160,9 @@ out, a contract case fails. [`scripts/e2e-shared-store.sh`](scripts/e2e-shared-s
 real Stalwart and a real PostgreSQL over TLS with a private CA. `shared`: a save on each instance is what the other
 loads, a pairing code minted on one redeems on the other once, an instance trusting another CA stays out of service
 and answers 503, and neither the code nor the token is in the store in clear. `separate`, the store off, is the
-negative control. `upgrade`: the image production ran before (`1.11.2-clientip.19`) saves a user's settings; both
-instances of this one then load them, the document is the old row byte for byte, and the old table is kept
-(MainThrive MAI-1406, MAI-1442).
+negative control. `upgrade`: the image production runs before this one (`1.21.2-clientip.20`) saves a user's settings; both
+instances of this one then load them, and the stored document is unchanged byte for byte (MainThrive MAI-1546; until
+then it was the 1.11 -> 1.21 move out of `bulwark_settings`, MAI-1406, MAI-1442).
 
 ## No "Link mobile app" (`0017`)
 
@@ -188,7 +186,7 @@ Image: `ghcr.io/bill-scheffer/bulwark-client-ip:<bulwark tag>-clientip.N`. Pin i
 | What runs `build` | Checks | Pushes |
 |---|---|---|
 | A pull request to `main` | every check: patches, assertions, tests, the image build, every end-to-end check | **nothing**, and it never logs in to the registry |
-| A push to `main`, or a dispatch on `main` | the same | the **release tag**: `<VERSION>`, e.g. `1.21.2-clientip.20` |
+| A push to `main`, or a dispatch on `main` | the same | the **release tag**: `<VERSION>`, e.g. `1.22.1-clientip.21` |
 | A dispatch from any other branch | the same | **`branch-<short sha>`** only, never the release tag |
 
 `build` is the required check on `main`, so a pull request merges only once it is green.

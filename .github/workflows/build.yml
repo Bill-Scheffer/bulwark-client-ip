@@ -1,5 +1,6 @@
-# Builds Bulwark from its own release source with eight patches. Nine earlier ones (0003, 0006, 0008-0014) were
-# retired at 1.21.2 because upstream now does what each did (README, "Retired patches"; MainThrive MAI-1442).
+# Builds Bulwark from its own release source with seven patches. Ten earlier ones were retired because upstream now
+# does what each did: 0003, 0006 and 0008-0014 at 1.21.2 (MainThrive MAI-1442), 0004 at 1.22.1 (MAI-1546)
+# (README, "Retired patches").
 #   0001-forward-client-ip-to-jmap.patch: server-side requests to the configured JMAP server can go to
 #     a private URL and carry the visitor's IP (opt-in: JMAP_SERVER_INTERNAL_URL,
 #     JMAP_FORWARD_CLIENT_IP). Without it, every visitor's wrong password counts against the webmail
@@ -9,9 +10,6 @@
 #   0002-push-relay-build-arg.patch: a build argument for the default push relay
 #     (NEXT_PUBLIC_PUSH_RELAY_URL), which upstream reads at build time but its Dockerfile never passes.
 #     This build sets it to PUSH_RELAY_URL below, so the client never contacts the hosted relay.
-#   0004-notification-badge.patch: the notification badge (Android's status-bar icon) can have its own
-#     image (PWA_BADGE_URL), in all four of the service worker's notifications. Android draws the badge from
-#     its alpha channel alone, so an opaque PWA icon is a solid square there.
 #   0005-push-preview-says-why.patch: the push preview logs a warning where it answers 401 without a word
 #     (never a value; the names of the cookies that came), so a generic notification can be traced.
 #   0007-push-preview-restores-oauth-session.patch: a token sign-in (password plus two-step) whose browser was
@@ -56,10 +54,10 @@ concurrency:
 
 env:
   # Upstream Bulwark release, pinned by commit: a tag can move, a commit cannot.
-  BULWARK_TAG: "1.21.2"
-  BULWARK_SHA: 933bc18f517135e38245821c5cc1bc7117ce2d64
+  BULWARK_TAG: "1.22.1"
+  BULWARK_SHA: c843a4a15c9ebcb433441e4de36558c423b13546
   IMAGE: ghcr.io/bill-scheffer/bulwark-client-ip
-  VERSION: 1.21.2-clientip.20
+  VERSION: 1.22.1-clientip.21
   # Our self-hosted push relay (github.com/Bill-Scheffer/bulwark-relay-hardened), served under the
   # webmail host. Baked into the client bundle.
   PUSH_RELAY_URL: https://webmail.mainthrive.com/relay
@@ -133,7 +131,6 @@ jobs:
         run: |
           set -eu
           for p in ../patch/patches/0001-forward-client-ip-to-jmap.patch ../patch/patches/0002-push-relay-build-arg.patch \
-                   ../patch/patches/0004-notification-badge.patch \
                    ../patch/patches/0005-push-preview-says-why.patch \
                    ../patch/patches/0007-push-preview-restores-oauth-session.patch \
                    ../patch/patches/0015-ios-safari-install-steps.patch \
@@ -143,21 +140,17 @@ jobs:
             git apply "$p"
           done
           got=$(git status --porcelain | LC_ALL=C sort | tr '\n' '|')
-          want=$(printf '%s\n' ' M .env.example' ' M Dockerfile' ' M app/api/push/preview/route.ts' ' M app/api/pwa-icon/[size]/route.ts' \
+          want=$(printf '%s\n' ' M .env.example' ' M Dockerfile' ' M app/api/push/preview/route.ts' \
             ' M components/pwa-install-prompt.tsx' ' M components/settings/__tests__/link-device-section.test.tsx' \
-            ' M components/settings/account-security-settings.tsx' ' M instrumentation.node.ts' ' M lib/admin/types.ts' \
+            ' M components/settings/account-security-settings.tsx' ' M instrumentation.node.ts' \
             ' M lib/shared-store/index.ts' ' M lib/shared-store/types.ts' ' M lib/stalwart/push-token-renewal.ts' \
-            ' M locales/en/common.json' ' M package-lock.json' ' M package.json' ' M public/sw.js' \
+            ' M locales/en/common.json' ' M package-lock.json' ' M package.json' \
             '?? components/__tests__/pwa-install-prompt-ios.test.tsx' '?? lib/__tests__/jmap-upstream-fetch.test.ts' \
-            '?? lib/__tests__/pwa-icon-badge.test.ts' '?? lib/server/' '?? lib/shared-store/__tests__/postgres-store.test.ts' \
+            '?? lib/server/' '?? lib/shared-store/__tests__/postgres-store.test.ts' \
             '?? lib/shared-store/postgres.ts' | LC_ALL=C sort | tr '\n' '|')
           [ "$got" = "$want" ] || { echo "::error::unexpected change set: $got"; exit 1; }
           # The one new directory holds exactly 0001's file (git status names the directory, not its contents).
           [ "$(ls -A lib/server)" = jmap-upstream-fetch.ts ] || { echo "::error::lib/server holds more than 0001's file: $(ls -A lib/server)"; exit 1; }
-          # 0004: every notification the service worker shows asks for the badge, none for the plain icon.
-          [ "$(grep -cF 'badge: `${BASE_PATH}/api/pwa-icon/192?purpose=badge`' public/sw.js)" = 4 ] \
-            && ! grep -nF 'badge: `${BASE_PATH}/api/pwa-icon/192`,' public/sw.js \
-            || { echo "::error::a notification's badge is still the PWA icon"; exit 1; }
           # 0005: the preview's silent 401s say why.
           grep -qF "logger.warn('push preview could not open the session'" app/api/push/preview/route.ts \
             && grep -qF "logger.warn('push preview found no session for the account'" app/api/push/preview/route.ts \
@@ -191,7 +184,7 @@ jobs:
           npm ci --no-audit --no-fund --ignore-scripts
           # The cold first import of a route test takes several seconds on a busy machine; the default 5 s is a flake.
           npx vitest run --testTimeout=30000 \
-            lib/__tests__/jmap-upstream-fetch.test.ts lib/__tests__/pwa-icon-badge.test.ts \
+            lib/__tests__/jmap-upstream-fetch.test.ts lib/__tests__/sw-notification-badge.test.ts \
             lib/__tests__/push-preview-route.test.ts lib/__tests__/push-preview-route-ambiguous.test.ts \
             lib/__tests__/push-preview-route-owner.test.ts lib/__tests__/push-preview-token-renewal.test.ts \
             lib/__tests__/push-auth-context.test.ts lib/__tests__/push-preview-device-policy.test.ts \
@@ -232,7 +225,7 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ env.VERSION }}
-            org.opencontainers.image.description=Bulwark ${{ env.BULWARK_TAG }} with server-side JMAP requests sent privately and carrying the client IP, ${{ env.PUSH_RELAY_URL }} as its push relay, a notification badge of its own, and its shared store on PostgreSQL
+            org.opencontainers.image.description=Bulwark ${{ env.BULWARK_TAG }} with server-side JMAP requests sent privately and carrying the client IP, ${{ env.PUSH_RELAY_URL }} as its push relay, and its shared store on PostgreSQL
             org.opencontainers.image.licenses=AGPL-3.0-only
           cache-from: type=gha
           # Only main writes the cache: a pull request reads main's, and a build cache written per
@@ -245,7 +238,7 @@ jobs:
       - name: End-to-end, a real Stalwart - the push preview after the access token expired, and after a restart
         run: bash patch/scripts/e2e-preview-renewal.sh "${IMAGE}:${VERSION}" renews
 
-      - name: End-to-end, the notification badge has its own image
+      - name: End-to-end, the notification badge has its own image (upstream's since 1.22.0, kept as a guard)
         run: bash patch/scripts/e2e-badge.sh "${IMAGE}:${VERSION}"
 
       - name: End-to-end, a phone-sized browser - a send from the list returns to the list

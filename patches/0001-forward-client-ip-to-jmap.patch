@@ -1,11 +1,11 @@
 diff --git a/instrumentation.node.ts b/instrumentation.node.ts
-index 971184ac8..64ac111d8 100644
+index 7fdff1b42..47643df4c 100644
 --- a/instrumentation.node.ts
 +++ b/instrumentation.node.ts
-@@ -10,6 +10,10 @@ import { bootSharedMode } from "./lib/shared-store/boot";
- import { importLocalData } from "./lib/shared-store/import";
+@@ -11,6 +11,10 @@ import { importLocalData } from "./lib/shared-store/import";
  import { exportSharedData } from "./lib/shared-store/export";
  import { logger, isJsonLogFormat } from "./lib/logger";
+ import { installBodyBudget } from "./lib/security/request-body-budget";
 +import { installJmapUpstreamFetch } from "./lib/server/jmap-upstream-fetch";
 +
 +// Opt-in: send server-side JMAP requests privately and with the visitor's IP.

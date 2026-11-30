@@ -1,5 +1,5 @@
 diff --git a/.env.example b/.env.example
-index 0fca1af6f..4121a7e3d 100644
+index e2e9a306d..d77e7d8f9 100644
 --- a/.env.example
 +++ b/.env.example
 @@ -151,6 +151,18 @@ JMAP_SERVER_URL=https://your-jmap-server.com
@@ -878,18 +878,18 @@ index 269e9c736..bc458a330 100644
  /** The shared store could not be reached or didn't answer in time. */
  export class StoreUnavailableError extends Error {
 diff --git a/package-lock.json b/package-lock.json
-index fb2710956..b50749f27 100644
+index 3e9b02c01..46d6a15e2 100644
 --- a/package-lock.json
 +++ b/package-lock.json
-@@ -50,6 +50,7 @@
+@@ -51,6 +51,7 @@
          "next-intl": "^4.13.3",
          "otpauth": "^9.5.2",
-         "pdfjs-dist": "^6.4.299",
+         "pdfjs-dist": "^6.5.438",
 +        "pg": "8.23.1",
          "postal-mime": "^4.1.4",
          "pst-extractor": "1.12.0",
          "qrcode": "^1.5.4",
-@@ -69,6 +70,7 @@
+@@ -70,6 +71,7 @@
          "@testing-library/jest-dom": "^7.0.1",
          "@testing-library/react": "^16.3.3",
          "@types/node": "^25.9.9",
@@ -897,7 +897,7 @@ index fb2710956..b50749f27 100644
          "@types/qrcode": "^1.5.6",
          "@types/react": "^19.3.0",
          "@types/react-dom": "^19.3.0",
-@@ -4662,6 +4664,18 @@
+@@ -4621,6 +4623,18 @@
          "undici-types": ">=7.24.0 <7.24.7"
        }
      },
@@ -916,8 +916,8 @@ index fb2710956..b50749f27 100644
      "node_modules/@types/qrcode": {
        "version": "1.5.6",
        "resolved": "https://registry.npmjs.org/@types/qrcode/-/qrcode-1.5.6.tgz",
-@@ -8717,6 +8731,95 @@
-         "@napi-rs/canvas": "^1.0.10"
+@@ -7171,6 +7185,95 @@
+         "@napi-rs/canvas": "^1.0.13"
        }
      },
 +    "node_modules/pg": {
@@ -1012,7 +1012,7 @@ index fb2710956..b50749f27 100644
      "node_modules/picocolors": {
        "version": "1.1.1",
        "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
-@@ -8826,6 +8929,45 @@
+@@ -7270,6 +7373,45 @@
          "node": "^10 || ^12 || >=14"
        }
      },
@@ -1058,7 +1058,7 @@ index fb2710956..b50749f27 100644
      "node_modules/prelude-ls": {
        "version": "1.2.1",
        "resolved": "https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.2.1.tgz",
-@@ -9621,6 +9763,15 @@
+@@ -7832,6 +7974,15 @@
          "node": ">=0.10.0"
        }
      },
@@ -1074,7 +1074,7 @@ index fb2710956..b50749f27 100644
      "node_modules/standard-as-callback": {
        "version": "2.1.0",
        "resolved": "https://registry.npmjs.org/standard-as-callback/-/standard-as-callback-2.1.0.tgz",
-@@ -10985,6 +11136,15 @@
+@@ -8859,6 +9010,15 @@
        "dev": true,
        "license": "MIT"
      },
@@ -1091,18 +1091,18 @@ index fb2710956..b50749f27 100644
        "version": "4.0.3",
        "resolved": "https://registry.npmjs.org/y18n/-/y18n-4.0.3.tgz",
 diff --git a/package.json b/package.json
-index f265b808b..f4fefc4bb 100644
+index ce3e705f6..39d4422c9 100644
 --- a/package.json
 +++ b/package.json
-@@ -82,6 +82,7 @@
+@@ -83,6 +83,7 @@
      "next-intl": "^4.13.3",
      "otpauth": "^9.5.2",
-     "pdfjs-dist": "^6.4.299",
+     "pdfjs-dist": "^6.5.438",
 +    "pg": "8.23.1",
      "postal-mime": "^4.1.4",
      "pst-extractor": "1.12.0",
      "qrcode": "^1.5.4",
-@@ -101,6 +102,7 @@
+@@ -102,6 +103,7 @@
      "@testing-library/jest-dom": "^7.0.1",
      "@testing-library/react": "^16.3.3",
      "@types/node": "^25.9.9",
