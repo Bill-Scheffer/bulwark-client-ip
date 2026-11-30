@@ -3,7 +3,7 @@
 //   1. Settings: a save on each instance is what the OTHER instance loads.
 //   2. Pairing: a code minted on instance 1 redeems on instance 2, once, and never again on either.
 //   3. (shared) An instance whose store refused the database's certificate answers 503, not "no settings".
-//   seed-old: sign in on today's image (1.11.2-clientip.19) and save a marker; upgrade: both instances of this
+//   seed-old: sign in on today's image (1.21.2-clientip.20) and save a marker; upgrade: both instances of this
 //   image load that marker, then agree on a new save.
 // Usage: node e2e-shared-store.mjs <bw1> <bw2> <bw-bad-ca> <stalwart internal url> <JMAP_SERVER_URL> <user> <password> <SESSION_SECRET> <shared|separate|seed-old|upgrade> <old>
 const [BW1, BW2, BWBAD, ST, SERVER, USER, PASS, SECRET, EXPECT, OLD] = process.argv.slice(2);
@@ -58,9 +58,9 @@ async function load(base) {
   return { status: res.status, settings: res.status === 200 ? (await res.json()).settings : null };
 }
 if (EXPECT === 'seed-old') {
-  if (await save(OLD, 'from-1.11') !== 200) fail('the old image: settings save failed');
+  if (await save(OLD, 'from-old') !== 200) fail('the old image: settings save failed');
   const back = await load(OLD);
-  if (back.settings?.e2eMarker !== 'from-1.11') fail(`the old image did not load its own save: ${JSON.stringify(back)}`);
+  if (back.settings?.e2eMarker !== 'from-old') fail(`the old image did not load its own save: ${JSON.stringify(back)}`);
   console.log('the old image saved and loaded its marker');
   process.exit(0);
 }
@@ -70,7 +70,7 @@ if (EXPECT === 'upgrade') {
   for (const [name, base] of [['instance 1', BW1], ['instance 2', BW2]]) {
     const got = await load(base);
     console.log(`${name} loads after the upgrade: ${got.status} ${JSON.stringify(got.settings)}`);
-    if (got.status !== 200 || got.settings?.e2eMarker !== 'from-1.11') fail(`${name} lost the settings the old image saved`);
+    if (got.status !== 200 || got.settings?.e2eMarker !== 'from-old') fail(`${name} lost the settings the old image saved`);
   }
   if (await save(BW2, 'after-upgrade') !== 200) fail('instance 2: a save after the upgrade failed');
   if ((await load(BW1)).settings?.e2eMarker !== 'after-upgrade') fail('instance 1 did not load the save instance 2 made after the upgrade');
