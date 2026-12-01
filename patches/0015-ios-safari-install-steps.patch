@@ -278,10 +278,10 @@ index 6e0af3561..3e227e9b1 100644
      <div className="fixed bottom-4 end-4 z-50 max-w-sm rounded-lg border border-border bg-popover text-popover-foreground shadow-lg p-4 animate-in slide-in-from-bottom-4 max-sm:inset-x-3 max-sm:max-w-none max-sm:bottom-[calc(var(--bottom-controls-height,3.75rem)+0.75rem)]">
        <div className="flex items-start justify-between mb-3">
 diff --git a/locales/en/common.json b/locales/en/common.json
-index d61b97e47..dbe693a33 100644
+index 38e113044..933a01c09 100644
 --- a/locales/en/common.json
 +++ b/locales/en/common.json
-@@ -6356,7 +6356,12 @@
+@@ -6702,7 +6702,12 @@
      "not_now": "Not now",
      "install": "Install",
      "dont_remind": "Don't remind me again",

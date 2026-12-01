@@ -49,10 +49,10 @@ index c9c64e7af..ffa807661 100644
  
    it('hides the linker in Bulwark Lite', () => {
 diff --git a/components/settings/account-security-settings.tsx b/components/settings/account-security-settings.tsx
-index 50c8f3fa1..2a9aa49d0 100644
+index f6ea40432..bbc31d421 100644
 --- a/components/settings/account-security-settings.tsx
 +++ b/components/settings/account-security-settings.tsx
-@@ -928,6 +928,10 @@ const PAIR_DEFAULT_EXPIRES_IN = 120;
+@@ -936,6 +936,10 @@ const PAIR_DEFAULT_EXPIRES_IN = 120;
  // `reauth_required` until the user has just re-authenticated: accounts that
  // signed in through the identity provider go back there (prompt=login),
  // password accounts confirm their password (and TOTP code) right here.
@@ -63,7 +63,7 @@ index 50c8f3fa1..2a9aa49d0 100644
  export function LinkDeviceSection() {
    const t = useTranslations('settings.security');
    const params = useParams();
-@@ -1474,7 +1478,7 @@ export function AccountSecuritySettings() {
+@@ -1482,7 +1486,7 @@ export function AccountSecuritySettings() {
        <SettingsSection id="devices" title={t('title')} description={t('description')}>
          {!IS_LITE ? (
            <div className="space-y-6">
@@ -72,7 +72,7 @@ index 50c8f3fa1..2a9aa49d0 100644
                <>
                  <LinkDeviceSection />
                  <div className="border-t border-border" />
-@@ -1520,7 +1524,7 @@ export function AccountSecuritySettings() {
+@@ -1528,7 +1532,7 @@ export function AccountSecuritySettings() {
          description={withoutPassword ? t('description') : t('sections.devices_description')}
        >
          <div className="space-y-6">

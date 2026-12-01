@@ -1,8 +1,8 @@
 diff --git a/app/api/push/preview/route.ts b/app/api/push/preview/route.ts
-index a52ef888f..92e9d437c 100644
+index 3304a1d80..b14a6b523 100644
 --- a/app/api/push/preview/route.ts
 +++ b/app/api/push/preview/route.ts
-@@ -41,6 +41,15 @@ interface ResolvedTarget {
+@@ -219,6 +219,15 @@ interface ResolvedTarget {
  
  type CookieStore = Awaited<ReturnType<typeof cookies>>;
  
@@ -18,7 +18,7 @@ index a52ef888f..92e9d437c 100644
  /**
   * The login's JMAP session, and the Authorization header that opened it. A
   * token sign-in's access token expires within the hour, and with no tab open
-@@ -106,7 +115,11 @@ async function resolveTargetForAccount(accountId: string, login: string | null,
+@@ -284,7 +293,11 @@ async function resolveTargetForAccount(accountId: string, login: string | null,
          try {
            const trusted = await isTrustedJmapServerUrl(serverUrl);
            const { res, authHeader } = await openSession(cookieStore, slot, ctx, serverUrl, trusted, forwarded, basePath, mayRenew(ctx));
@@ -31,7 +31,7 @@ index a52ef888f..92e9d437c 100644
            const session = (await readJsonCapped(res, UPSTREAM_JSON_MAX_BYTES)) as {
              apiUrl?: string;
              primaryAccounts?: Record<string, string>;
-@@ -200,6 +213,8 @@ export async function GET(request: NextRequest) {
+@@ -378,6 +391,8 @@ export async function GET(request: NextRequest) {
      if (requestedAccountId) {
        const resolved = await resolveTargetForAccount(requestedAccountId, request.nextUrl.searchParams.get('login'), forwarded, basePath);
        if (!resolved) {
@@ -40,7 +40,7 @@ index a52ef888f..92e9d437c 100644
          return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
        }
        // The service worker shows its generic notification, and a click opens
-@@ -212,6 +227,7 @@ export async function GET(request: NextRequest) {
+@@ -390,6 +405,7 @@ export async function GET(request: NextRequest) {
      } else {
        const creds = await getStalwartCredentials(request);
        if (!creds) {

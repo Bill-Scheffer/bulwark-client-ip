@@ -8,9 +8,10 @@
 #             that the instance holding it stays out of service rather than falling back to its own files.
 #   separate: the negative control, both instances WITHOUT SHARED_STORE: each keeps its own settings and
 #             its own codes, which is what two pods would do without 0016.
-#   upgrade:  the image production runs today (1.11.2-clientip.19, whose 0016 kept settings in the table
-#             bulwark_settings) saves a user's settings first; then both instances of this image must load
-#             them, byte for byte, from the same database, and keep the old rows under another name.
+#   upgrade:  the image production runs today (1.21.2-clientip.20, upstream's shared store on 0016's PostgreSQL)
+#             saves a user's settings first; then both instances of this image must load them from the same
+#             database, with the stored document unchanged, byte for byte. (Until MAI-1546 this was the 1.11 -> 1.21
+#             upgrade, which moved the rows out of 1.11's bulwark_settings table; that window is done.)
 set -euo pipefail
 IMAGE="$1"
 EXPECT="${2:-shared}"
@@ -19,7 +20,7 @@ STALWART=stalwartlabs/stalwart:v0.16.24
 CLI=stalwartlabs/cli:1.0.13
 PG=postgres:18.4
 # What production runs before this upgrade (MainThrive infra/k8s/mail/bulwark.yaml), for the upgrade mode.
-OLD_IMAGE=ghcr.io/bill-scheffer/bulwark-client-ip:1.11.2-clientip.19@sha256:9b269be419a60ed34d8610737aa23b45353e781a8b7acfa28de99e92c403a530
+OLD_IMAGE=ghcr.io/bill-scheffer/bulwark-client-ip:1.21.2-clientip.20@sha256:197080f665b5c9eebfddc6d5a4b50e0eab4052a7e645d3d0266ba7608074c78f
 NET=e2e-shared
 ADMIN_PW="$(openssl rand -hex 16)"
 USER_PW="$(openssl rand -hex 16)"
@@ -116,13 +117,13 @@ if [ "$EXPECT" = upgrade ]; then
   bulwark e2e-ss-old ca.crt "$OLD_IMAGE"
   healthy e2e-ss-old /api/health
   # It connects after it starts serving, so the line comes a moment after the first 200.
-  for _ in $(seq 1 30); do logged e2e-ss-old 'Shared store: ready \(postgres\)' && break; sleep 1; done
-  logged e2e-ss-old 'Shared store: ready \(postgres\)' || { docker logs e2e-ss-old 2>&1 | tail -20; echo "::error::the old image did not report its store ready"; exit 1; }
+  for _ in $(seq 1 30); do logged e2e-ss-old 'Shared store ready' && break; sleep 1; done
+  logged e2e-ss-old 'Shared store ready' || { docker logs e2e-ss-old 2>&1 | tail -20; echo "::error::the old image did not report its store ready"; exit 1; }
   client seed-old
-  [ "$(psql 'SELECT count(*) FROM bulwark_settings')" = 1 ] || { echo "::error::the old image left no settings row"; exit 1; }
-  old_blob=$(psql "SELECT md5(blob) FROM bulwark_settings")
+  [ "$(psql "SELECT count(*) FROM bulwark_store_docs WHERE coll = 'settings'")" = 1 ] || { echo "::error::the old image left no settings document"; exit 1; }
+  old_blob=$(psql "SELECT md5(data) FROM bulwark_store_docs WHERE coll = 'settings'")
   docker rm -f e2e-ss-old >/dev/null
-  echo "the old image saved one settings row (md5 $old_blob) and stopped"
+  echo "the old image saved one settings document (md5 $old_blob) and stopped"
 fi
 
 bulwark e2e-ss-bw1 ca.crt
@@ -140,12 +141,9 @@ if [ "$EXPECT" != separate ]; then
 fi
 
 if [ "$EXPECT" = upgrade ]; then
-  [ "$(psql "SELECT to_regclass('bulwark_settings') IS NULL AND to_regclass('bulwark_settings_before_1_21') IS NOT NULL")" = t ] \
-    || { echo "::error::the old settings table was not kept under its new name"; exit 1; }
-  [ "$(psql "SELECT md5(blob) FROM bulwark_settings_before_1_21")" = "$old_blob" ] || { echo "::error::the kept old row changed"; exit 1; }
   [ "$(psql "SELECT md5(data) FROM bulwark_store_docs WHERE coll = 'settings'")" = "$old_blob" ] \
-    || { echo "::error::the carried-over settings document is not the old row's bytes"; exit 1; }
-  echo "carried over: the settings document has the old row's bytes, and the old table is kept as bulwark_settings_before_1_21"
+    || { echo "::error::this image's start changed the settings document the old image saved"; exit 1; }
+  echo "carried over: the settings document is the old image's bytes, untouched by this image's start"
   client upgrade
   echo "OK (upgrade)"
   exit 0
